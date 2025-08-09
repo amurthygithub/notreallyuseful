@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Not Really Useful – Delightfully Unnecessary Software</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <meta name="color-scheme" content="light dark">
+    <style>
+      :root { --bg:#fdfcf9; --text:#111; --ink:#0057ff; --card:#fff; --muted:rgba(0,0,0,.6) }
+      @media (prefers-color-scheme:dark){
+        :root{ --bg:#111; --text:#eee; --ink:#7ab4ff; --card:#1a1a1a; --muted:rgba(255,255,255,.6) }
+      }
+      *{ box-sizing:border-box }
+      body{ margin:0; background:var(--bg); color:var(--text);
+            font:17px/1.8 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif }
+      .wrapper{ max-width:72ch; margin:0 auto; padding:0 1rem }
+      header.site{ padding:1rem; border-bottom:1px solid rgba(0,0,0,.08) }
+      nav a{ margin-left:1rem; color:var(--text); text-decoration:none }
+      nav a:hover{ text-decoration:underline }
+      h1,h2,h3{ font-family:"Playfair Display",Georgia,serif; letter-spacing:-.5px; margin:0 0 .5em }
+      h1{ font-size:clamp(2.5rem,6vw,3.5rem); line-height:1.2 }
+      .lead{ color:var(--muted) }
+      .hero{ padding:4rem 1rem 2rem; text-align:center }
+      .grid{ display:grid; gap:2rem; grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+             max-width:64rem; margin:0 auto 4rem; padding:0 1rem }
+      .card{ background:var(--card); border:1px solid rgba(0,0,0,.08); border-radius:.5rem; padding:1.25rem;
+             text-decoration:none; color:inherit; transition:box-shadow .2s, transform .2s }
+      .card:hover{ box-shadow:0 8px 20px rgba(0,0,0,.07); transform:translateY(-4px) }
+      .card h3{ font-size:1.25rem; margin:.25rem 0 .5rem }
+      footer{ padding:2rem 1rem 3rem; text-align:center; color:var(--muted) }
+      :focus-visible{ outline:2px solid var(--ink); outline-offset:2px }
+    </style>
+  </head>
+  <body>
+    <header class="site wrapper" role="banner">
+      <strong>Not Really Useful</strong>
+      <nav aria-label="Primary Navigation" style="float:right">
+        <a href="/">Projects</a>
+        <a href="#about">About</a>
+        <a href="https://github.com/akshayamurthy">GitHub ↗</a>
+      </nav>
+    </header>
+    <main id="content">
+      <section class="hero">
+        <div class="wrapper">
+          <h1>Delightfully unnecessary software that still gets things done.</h1>
+          <p class="lead">Tiny tools & side‑quests by Akshaya Murthy.</p>
+        </div>
+      </section>
+      <section class="wrapper">
+        <div class="grid">
+          <a class="card" href="#">
+            <h3>Reverse To‑Do</h3>
+            <p>Log what you actually did, not what you planned. Calculates an “entropy tax.”</p>
+          </a>
+          <a class="card" href="#">
+            <h3>Meeting Cost Confetti</h3>
+            <p>Displays real-time meeting cost and fires confetti when a decision is logged.</p>
+          </a>
+          <a class="card" href="#">
+            <h3>Over‑Engineered Tea Timer</h3>
+            <p>Uses camera to gauge brew color and predict readiness to your taste profile.</p>
+          </a>
+          <a class="card" href="#">
+            <h3>Cache‑Me‑Outside</h3>
+            <p>Offline full‑text search for your notes and PDFs—because Wi‑Fi fails.</p>
+          </a>
+        </div>
+      </section>
+    </main>
+    <footer>© 2025 • Built with ☕ + 💡 by Akshaya Murthy</footer>
+  </body>
+</html>
