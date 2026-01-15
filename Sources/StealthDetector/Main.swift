@@ -19,6 +19,9 @@ import Darwin
 // MARK: - Process Disguise
 
 class ProcessDisguise {
+    // Track allocated memory for cleanup
+    private static var allocatedName: UnsafeMutablePointer<CChar>?
+
     // Legitimate process names to mimic
     enum DisguiseType: String, CaseIterable {
         case safariWebContent = "com.apple.WebKit.WebContent"
@@ -49,12 +52,26 @@ class ProcessDisguise {
     }
 
     static func setProcessName(_ name: String) {
+        // Free previously allocated name to prevent memory leak
+        if let previous = allocatedName {
+            free(previous)
+            allocatedName = nil
+        }
+
         // Note: Changing process name in Swift/macOS is limited
         // This sets argv[0] which affects some monitoring tools
         let cName = strdup(name)
         if let ptr = cName {
+            allocatedName = ptr
             // Set the process title for 'ps' command
             setprogname(ptr)
+        }
+    }
+
+    static func cleanup() {
+        if let ptr = allocatedName {
+            free(ptr)
+            allocatedName = nil
         }
     }
 
@@ -225,9 +242,26 @@ class StealthMonitoringDetector {
         secureMemory.store(plainReport)
         secureMemory.lock()
 
-        // Encrypt
-        let crypto = CryptoUtil(password: encryptionPassword ?? UUID().uuidString)
+        // Generate a random password if none provided
+        let effectivePassword: String
+        let passwordWasGenerated: Bool
+        if let pwd = encryptionPassword {
+            effectivePassword = pwd
+            passwordWasGenerated = false
+        } else {
+            // Generate a secure random password
+            var randomBytes = [UInt8](repeating: 0, count: 24)
+            _ = SecRandomCopyBytes(kSecRandomDefault, randomBytes.count, &randomBytes)
+            effectivePassword = Data(randomBytes).base64EncodedString()
+            passwordWasGenerated = true
+            // Wipe the random bytes
+            for i in 0..<randomBytes.count { randomBytes[i] = 0 }
+        }
+
+        // Encrypt with password (never expose raw key)
+        let crypto = CryptoUtil(password: effectivePassword)
         guard let encrypted = crypto.encrypt(plainReport) else {
+            secureMemory.wipe()
             return "ERROR: Encryption failed"
         }
 
@@ -276,13 +310,27 @@ class StealthMonitoringDetector {
 
         ═══════════════════════════════════════════════════════════════════════════════
 
-        To decrypt, use the decryption key that was displayed at the start,
-        or the password you provided.
-
-        Decryption Key: \(crypto.getKeyForExport())
-
-        ═══════════════════════════════════════════════════════════════════════════════
         """
+
+        if passwordWasGenerated {
+            output += """
+        ⚠️  AUTO-GENERATED PASSWORD (save this securely, then clear your screen):
+
+            \(effectivePassword)
+
+        To decrypt: Use this password with the decrypt tool.
+        The salt and IV are embedded in the ciphertext above.
+
+        """
+        } else {
+            output += """
+        To decrypt: Use the password you provided.
+        The salt and IV are embedded in the ciphertext above.
+
+        """
+        }
+
+        output += "═══════════════════════════════════════════════════════════════════════════════\n"
 
         // Clean up
         secureMemory.wipe()
@@ -332,6 +380,7 @@ class StealthMonitoringDetector {
 
     func cleanup() {
         secureMemory.wipe()
+        ProcessDisguise.cleanup()
     }
 }
 

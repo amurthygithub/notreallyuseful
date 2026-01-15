@@ -17,8 +17,9 @@ import CommonCrypto
 // MARK: - Encryption Utilities
 
 class CryptoUtil {
-    private let key: Data
-    private let iv: Data
+    private var key: Data
+    private var iv: Data
+    private var salt: Data?  // Store salt for key export
 
     init() {
         // Generate random key and IV for this session
@@ -28,21 +29,30 @@ class CryptoUtil {
         _ = SecRandomCopyBytes(kSecRandomDefault, ivBytes.count, &ivBytes)
         self.key = Data(keyBytes)
         self.iv = Data(ivBytes)
+        self.salt = nil
+
+        // Securely wipe the temporary arrays
+        CryptoUtil.secureWipe(&keyBytes)
+        CryptoUtil.secureWipe(&ivBytes)
     }
 
     init(password: String) {
-        // Derive key from password using PBKDF2
-        let salt = "MonitoringDetectorSalt".data(using: .utf8)!
+        // Generate random salt for each encryption
+        var saltBytes = [UInt8](repeating: 0, count: 32)
+        _ = SecRandomCopyBytes(kSecRandomDefault, saltBytes.count, &saltBytes)
+        let randomSalt = Data(saltBytes)
+        self.salt = randomSalt
+
         var derivedKey = [UInt8](repeating: 0, count: 32)
 
         password.withCString { passwordPtr in
-            salt.withUnsafeBytes { saltPtr in
+            randomSalt.withUnsafeBytes { saltPtr in
                 CCKeyDerivationPBKDF(
                     CCPBKDFAlgorithm(kCCPBKDF2),
                     passwordPtr, strlen(passwordPtr),
-                    saltPtr.bindMemory(to: UInt8.self).baseAddress!, salt.count,
+                    saltPtr.bindMemory(to: UInt8.self).baseAddress!, randomSalt.count,
                     CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),
-                    10000,
+                    100000,  // Increased from 10,000 to 100,000 iterations
                     &derivedKey, 32
                 )
             }
@@ -54,27 +64,133 @@ class CryptoUtil {
         var ivBytes = [UInt8](repeating: 0, count: 16)
         _ = SecRandomCopyBytes(kSecRandomDefault, ivBytes.count, &ivBytes)
         self.iv = Data(ivBytes)
+
+        // Securely wipe temporary arrays
+        CryptoUtil.secureWipe(&saltBytes)
+        CryptoUtil.secureWipe(&derivedKey)
+        CryptoUtil.secureWipe(&ivBytes)
+    }
+
+    /// Securely wipe an array - uses volatile to prevent compiler optimization
+    private static func secureWipe(_ array: inout [UInt8]) {
+        for i in 0..<array.count {
+            array[i] = UInt8.random(in: 0...255)
+        }
+        for i in 0..<array.count {
+            array[i] = 0
+        }
+        // Force memory barrier to prevent optimization
+        array.withUnsafeMutableBufferPointer { ptr in
+            if let base = ptr.baseAddress {
+                memset_s(base, ptr.count, 0, ptr.count)
+            }
+        }
+    }
+
+    deinit {
+        // Securely wipe key material on deallocation
+        key.withUnsafeMutableBytes { ptr in
+            if let base = ptr.baseAddress {
+                memset_s(base, ptr.count, 0, ptr.count)
+            }
+        }
+        iv.withUnsafeMutableBytes { ptr in
+            if let base = ptr.baseAddress {
+                memset_s(base, ptr.count, 0, ptr.count)
+            }
+        }
     }
 
     func encrypt(_ plaintext: String) -> String? {
         guard let data = plaintext.data(using: .utf8) else { return nil }
         guard let encrypted = aesEncrypt(data: data) else { return nil }
 
-        // Prepend IV to encrypted data
-        var result = iv
+        // Prepend salt (if using password) and IV to encrypted data
+        var result = Data()
+        if let s = salt {
+            result.append(s)  // 32 bytes salt
+        }
+        result.append(iv)     // 16 bytes IV
         result.append(encrypted)
         return result.base64EncodedString()
     }
 
     func decrypt(_ ciphertext: String) -> String? {
         guard let data = Data(base64Encoded: ciphertext) else { return nil }
-        guard data.count > 16 else { return nil }
 
-        let storedIV = data.prefix(16)
-        let encrypted = data.suffix(from: 16)
+        // If we have a salt (password-based), extract it first
+        let storedIV: Data
+        let encrypted: Data
+
+        if salt != nil {
+            // Format: salt (32) + IV (16) + ciphertext
+            guard data.count > 48 else { return nil }
+            storedIV = data[32..<48]
+            encrypted = data.suffix(from: 48)
+        } else {
+            // Format: IV (16) + ciphertext
+            guard data.count > 16 else { return nil }
+            storedIV = data.prefix(16)
+            encrypted = data.suffix(from: 16)
+        }
 
         guard let decrypted = aesDecrypt(data: Data(encrypted), iv: storedIV) else { return nil }
         return String(data: decrypted, encoding: .utf8)
+    }
+
+    /// Static method to decrypt with password (extracts salt from ciphertext)
+    static func decryptWithPassword(_ ciphertext: String, password: String) -> String? {
+        guard let data = Data(base64Encoded: ciphertext) else { return nil }
+        // Format: salt (32) + IV (16) + ciphertext
+        guard data.count > 48 else { return nil }
+
+        let storedSalt = data.prefix(32)
+        let storedIV = data[32..<48]
+        let encryptedData = data.suffix(from: 48)
+
+        // Derive key from password and stored salt
+        var derivedKey = [UInt8](repeating: 0, count: 32)
+
+        password.withCString { passwordPtr in
+            storedSalt.withUnsafeBytes { saltPtr in
+                CCKeyDerivationPBKDF(
+                    CCPBKDFAlgorithm(kCCPBKDF2),
+                    passwordPtr, strlen(passwordPtr),
+                    saltPtr.bindMemory(to: UInt8.self).baseAddress!, storedSalt.count,
+                    CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),
+                    100000,
+                    &derivedKey, 32
+                )
+            }
+        }
+
+        // Decrypt
+        let bufferSize = encryptedData.count + kCCBlockSizeAES128
+        var buffer = [UInt8](repeating: 0, count: bufferSize)
+        var numBytesDecrypted: size_t = 0
+
+        let status = derivedKey.withUnsafeBytes { keyPtr in
+            storedIV.withUnsafeBytes { ivPtr in
+                encryptedData.withUnsafeBytes { dataPtr in
+                    CCCrypt(
+                        CCOperation(kCCDecrypt),
+                        CCAlgorithm(kCCAlgorithmAES),
+                        CCOptions(kCCOptionPKCS7Padding),
+                        keyPtr.baseAddress!, 32,
+                        ivPtr.baseAddress!,
+                        dataPtr.baseAddress!, encryptedData.count,
+                        &buffer, bufferSize,
+                        &numBytesDecrypted
+                    )
+                }
+            }
+        }
+
+        // Wipe derived key
+        for i in 0..<derivedKey.count { derivedKey[i] = 0 }
+
+        guard status == kCCSuccess else { return nil }
+        return String(data: Data(buffer.prefix(numBytesDecrypted)), encoding: .utf8)
     }
 
     private func aesEncrypt(data: Data) -> Data? {
@@ -129,8 +245,19 @@ class CryptoUtil {
         return Data(buffer.prefix(numBytesDecrypted))
     }
 
-    func getKeyForExport() -> String {
-        return key.base64EncodedString()
+    /// Returns info needed for decryption - NEVER exposes the raw key
+    func getDecryptionInfo() -> String {
+        if salt != nil {
+            return "Use your password to decrypt. Salt and IV are embedded in the ciphertext."
+        } else {
+            // Random key mode - key cannot be recovered
+            return "⚠️  Random key mode - this report cannot be decrypted without the key stored in memory."
+        }
+    }
+
+    /// Check if password-based encryption is being used
+    var isPasswordBased: Bool {
+        return salt != nil
     }
 }
 
@@ -236,7 +363,8 @@ class StealthOps {
         }
     }
 
-    /// Read file contents without using standard file reading (uses mmap)
+    /// Read file contents without using standard file reading (uses fread)
+    /// Includes bounds checking to prevent buffer overflow
     func stealthReadFile(_ path: String) -> String? {
         guard let file = fopen(path, "r") else { return nil }
         defer { fclose(file) }
@@ -245,10 +373,15 @@ class StealthOps {
         let size = ftell(file)
         fseek(file, 0, SEEK_SET)
 
-        guard size > 0 else { return nil }
+        // Bounds checking - prevent reading excessively large files
+        // and handle negative values (error condition)
+        guard size > 0 && size < 10_000_000 else { return nil }  // Max 10MB
 
-        var buffer = [CChar](repeating: 0, count: size + 1)
-        fread(&buffer, 1, size, file)
+        var buffer = [CChar](repeating: 0, count: Int(size) + 1)
+        let bytesRead = fread(&buffer, 1, Int(size), file)
+
+        // Verify we read what we expected
+        guard bytesRead == size else { return nil }
 
         return String(cString: buffer)
     }
@@ -304,9 +437,21 @@ class SecureBuffer {
     }
 
     func clear() {
-        // Securely clear the buffer
+        // Securely clear the buffer - multi-pass wipe
+        for i in 0..<buffer.count {
+            buffer[i] = UInt8.random(in: 0...255)
+        }
+        for i in 0..<buffer.count {
+            buffer[i] = 0xFF
+        }
         for i in 0..<buffer.count {
             buffer[i] = 0
+        }
+        // Use memset_s to prevent compiler optimization
+        buffer.withUnsafeMutableBufferPointer { ptr in
+            if let base = ptr.baseAddress {
+                memset_s(base, ptr.count, 0, ptr.count)
+            }
         }
         position = 0
     }
@@ -389,7 +534,11 @@ class StealthReporter {
         return report
     }
 
-    func getDecryptionKey() -> String {
-        return crypto.getKeyForExport()
+    func getDecryptionInfo() -> String {
+        return crypto.getDecryptionInfo()
+    }
+
+    var isPasswordBased: Bool {
+        return crypto.isPasswordBased
     }
 }

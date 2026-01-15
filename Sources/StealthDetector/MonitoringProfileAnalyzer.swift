@@ -322,13 +322,22 @@ class MonitoringProfileAnalyzer {
             }
         }
 
-        // Read plist contents for program path
+        // Read plist contents for program path and analyze
         if let contents = stealthOps.stealthReadFile(path) {
             if contents.contains("RunAtLoad") && contents.contains("true") {
-                // Check what program it runs
-                if let programMatch = contents.range(of: "<string>(/[^<]+)</string>", options: .regularExpression) {
-                    let program = String(contents[programMatch])
-                    // Could analyze the program further
+                // Check what program it runs - flag if it's in a hidden location
+                if contents.contains("/var/tmp/") ||
+                   contents.contains("/private/var/") ||
+                   contents.contains("/.") {
+                    findings.append(DetailedFinding(
+                        software: nil,
+                        detectionMethod: "Suspicious Launch Item Program",
+                        evidence: "Launch item runs program from hidden/temp location\nFile: \(filename)",
+                        dataBeingCollected: [],
+                        transmissionInfo: "Unknown",
+                        removalDifficulty: "Remove plist and associated binary",
+                        immediateRisk: "High - hidden program location is suspicious"
+                    ))
                 }
             }
         }
@@ -479,9 +488,40 @@ class MonitoringProfileAnalyzer {
     }
 
     private func getAppsWithPermission(_ permissionType: String) -> [String] {
-        // This would require reading TCC.db or using tccutil
-        // For now, return empty and recommend manual check
-        return []
+        // Try to detect apps with permissions using sqlite3 on TCC.db
+        // Note: This requires Full Disk Access on modern macOS
+        var apps: [String] = []
+
+        let tccPaths = [
+            "/Library/Application Support/com.apple.TCC/TCC.db",
+            NSHomeDirectory() + "/Library/Application Support/com.apple.TCC/TCC.db"
+        ]
+
+        let serviceMap: [String: String] = [
+            "accessibility": "kTCCServiceAccessibility",
+            "screen-capture": "kTCCServiceScreenCapture",
+            "listen-event": "kTCCServiceListenEvent",
+            "full-disk-access": "kTCCServiceSystemPolicyAllFiles"
+        ]
+
+        guard let service = serviceMap[permissionType] else {
+            return []
+        }
+
+        for dbPath in tccPaths {
+            // Try to query the TCC database
+            if let output = stealthOps.stealthExec("/usr/bin/sqlite3", args: [
+                dbPath,
+                "SELECT client FROM access WHERE service='\(service)' AND allowed=1;"
+            ]) {
+                let clients = output.components(separatedBy: "\n")
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                apps.append(contentsOf: clients)
+            }
+        }
+
+        return apps
     }
 
     private func findSoftwareByAppName(_ name: String) -> MonitoringSoftwareProfile? {
