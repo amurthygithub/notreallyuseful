@@ -1,185 +1,347 @@
 # macOS Monitoring Software Detector
 
-A defensive security tool to help you identify monitoring, surveillance, and spyware software that may be installed on your Mac.
+A defensive security tool to help you identify monitoring, surveillance, and spyware software on your Mac. This tool is designed for users who want to understand what software may be watching their activity.
 
-## Features
+## Two Versions Available
 
-- **Known Software Detection**: Scans for 30+ known monitoring applications including:
-  - Employee monitoring (Hubstaff, Time Doctor, ActivTrak, Teramind, etc.)
-  - Parental control (Qustodio, Net Nanny, Bark, Norton Family, etc.)
-  - Commercial spyware (mSpy, FlexiSpy, Cocospy, XNSPY, etc.)
-  - Remote access tools (TeamViewer, AnyDesk, LogMeIn)
-  - Enterprise MDM (Jamf, Kandji, Mosyle, Hexnode)
+### 1. Basic Detector (`MonitoringDetector.swift`)
+Simple, straightforward scanner for quick checks.
 
-- **Process Scanning**: Checks running processes against known monitoring software signatures
+### 2. Stealth Detector (`StealthDetector/`)
+Advanced version with anti-detection capabilities:
 
-- **Launch Agent/Daemon Scanner**: Examines startup items for persistence mechanisms
+| Feature | Description |
+|---------|-------------|
+| **100% Offline** | Makes NO network connections - nothing transmitted |
+| **Process Disguise** | Mimics Safari, Chrome, or system processes |
+| **Encrypted Output** | AES-256 encrypted reports |
+| **Memory Safe** | Securely wipes sensitive data from RAM |
+| **Anti-Detection** | Randomized timing, disguised operations |
+| **Comprehensive Database** | 60+ monitoring tools with full capability profiles |
 
-- **Hidden File Detection**: Finds suspicious hidden directories commonly used by spyware
+---
 
-- **MDM Enrollment Check**: Detects if your device is enrolled in Mobile Device Management
+## Quick Start
 
-- **Network Activity Scanning**: Identifies network connections from monitoring software
-
-- **Browser Extension Guidance**: Reminds you to check browser extensions manually
-
-## Installation & Usage
-
-### Quick Start (Command Line)
-
+### Basic Detector
 ```bash
-# Clone the repository
-git clone https://github.com/yourusername/notreallyuseful.git
-cd notreallyuseful
-
-# Make the run script executable
 chmod +x run_detector.sh
-
-# Run the detector
 ./run_detector.sh
 ```
 
-### Manual Execution
-
+### Stealth Detector (Recommended)
 ```bash
-# Run directly with Swift (no compilation needed)
-swift Sources/MonitoringDetector.swift
-
-# Or compile for better performance
-swiftc -O -o detector Sources/MonitoringDetector.swift
-./detector
+chmod +x run_stealth_detector.sh
+./run_stealth_detector.sh
 ```
 
-### GUI Version (macOS 11+)
+---
 
-```bash
-# Run the SwiftUI GUI version
-swift Sources/MonitoringDetectorGUI.swift
+## Stealth Detector Options
+
 ```
+USAGE:
+  ./run_stealth_detector.sh [options]
+
+OPTIONS:
+  --encrypted, -e     Output encrypted report (default)
+  --plain, -p         Output plain text report
+  --minimal, -m       Brief summary only
+  --json, -j          JSON format for scripts
+  --password <pwd>    Custom encryption password
+  --disguise <type>   safari, chrome, firefox, system, spotlight
+  --output <file>     Write to file
+  --quiet, -q         Suppress progress messages
+
+EXAMPLES:
+  # Basic encrypted scan
+  ./run_stealth_detector.sh
+
+  # Custom password, save to file
+  ./run_stealth_detector.sh --password "secret123" --output report.enc
+
+  # Minimal output for scripts
+  ./run_stealth_detector.sh --minimal --quiet
+
+  # JSON output
+  ./run_stealth_detector.sh --json -q
+```
+
+---
+
+## What Data Is Being Collected?
+
+The Stealth Detector identifies **what types of data** each monitoring tool collects:
+
+### Input Monitoring
+- Keystrokes (including passwords)
+- Mouse activity
+- Clipboard content
+
+### Visual Capture
+- Screenshots (periodic or continuous)
+- Screen recording
+- Webcam capture
+
+### Audio
+- Microphone recording
+- System audio capture
+
+### Communications
+- Email content and metadata
+- Chat/IM messages
+- Social media activity
+
+### Files & Network
+- File transfers
+- Cloud storage access
+- USB device activity
+- Network traffic
+- Print jobs
+
+### System & Location
+- GPS/WiFi location
+- Login/logout times
+- Installed software
+- Application usage
+
+### High-Risk (Invasive)
+- Password capture
+- Banking/financial data
+- SSL/TLS interception
+- Remote control access
+
+---
+
+## Monitoring Software Database
+
+The tool detects **60+ monitoring applications** across categories:
+
+### Employee Monitoring (Enterprise)
+| Software | Data Collected | Stealth Mode |
+|----------|----------------|--------------|
+| Teramind | Keystrokes, screenshots, screen recording, email, chat, files | Yes |
+| ActivTrak | Screenshots, app usage, browser history, productivity | Yes |
+| Veriato Cerebral | Keystrokes, screenshots, email, chat, webcam, passwords | Yes |
+| InterGuard | Keystrokes, screenshots, email, chat, social media | Yes |
+| Hubstaff | Screenshots, app usage, location, idle time | No |
+| Time Doctor | Screenshots, webcam, app usage, browser history | Yes |
+| DeskTime | Screenshots, app usage, browser history | Yes |
+| Kickidler | Screen recording, keystrokes, app usage | Yes |
+| StaffCop | Keystrokes, screenshots, webcam, microphone, network | Yes |
+| CurrentWare | Browser history, screenshots, USB, print | Yes |
+
+### Parental Control
+| Software | Data Collected | SSL Intercept |
+|----------|----------------|---------------|
+| Qustodio | Browser, location, social media, screen recording | Yes |
+| Bark | Chat, social media, email | No |
+| Net Nanny | Browser, location, screen recording | Yes |
+| Norton Family | Browser, location | Yes |
+| Kaspersky Safe Kids | Browser, location, social media | Yes |
+
+### Commercial Spyware / Stalkerware
+| Software | Data Collected | Risk Level |
+|----------|----------------|------------|
+| mSpy | Keystrokes, location, browser, chat, webcam, mic, passwords | 🚨 CRITICAL |
+| FlexiSpy | Everything + call interception, remote control | 🚨 CRITICAL |
+| Cocospy | Keystrokes, location, browser, chat | 🚨 HIGH |
+| XNSPY | Keystrokes, screenshots, location, webcam, mic | 🚨 HIGH |
+| Hoverwatch | Keystrokes, screenshots, location, webcam | 🚨 HIGH |
+| Spyera | Everything + audio recording | 🚨 CRITICAL |
+| pcTattletale | Keystrokes, screenshots, screen recording | 🚨 HIGH |
+| WebWatcher | Keystrokes, screenshots, chat, location | 🚨 HIGH |
+
+### Enterprise MDM
+| Software | Capabilities |
+|----------|--------------|
+| Jamf Pro | Software deployment, location, remote control, policy enforcement |
+| Kandji | Patch management, compliance, remote control |
+| Microsoft Intune | Configuration, compliance, conditional access |
+| VMware Workspace ONE | Full device management, geofencing |
+| Mosyle | App management, remote commands |
+| Hexnode | Multi-platform UEM |
+
+### Data Loss Prevention (DLP)
+| Software | Capabilities |
+|----------|--------------|
+| Symantec DLP | File monitoring, email inspection, SSL interception |
+| Digital Guardian | File tracking, clipboard, keystrokes |
+| Forcepoint DLP | Network + endpoint DLP, SSL inspection |
+| Code42 Incydr | Insider risk, file exfiltration detection |
+
+### Endpoint Security (EDR)
+| Software | What It Sees |
+|----------|--------------|
+| CrowdStrike Falcon | Process activity, file changes, network |
+| SentinelOne | Behavioral analysis, file monitoring |
+| Carbon Black | Process tracking, network connections |
+| Microsoft Defender | File, network, browser activity |
+
+### Remote Access
+| Software | Concern Level |
+|----------|---------------|
+| TeamViewer | Medium - verify you installed it |
+| AnyDesk | Medium - check for unauthorized access |
+| LogMeIn | Medium - enterprise remote access |
+| ConnectWise Control | High - often used by MSPs/attackers |
+
+---
+
+## Understanding Your Monitoring Profile
+
+The Stealth Detector builds a complete **Monitoring Profile** showing:
+
+### Privacy Score (0-100)
+- **90-100**: Minimal monitoring detected
+- **60-89**: Some monitoring present
+- **40-59**: Significant monitoring
+- **20-39**: Extensive surveillance
+- **0-19**: Critical - comprehensive monitoring
+
+### Risk Levels
+| Level | Meaning |
+|-------|---------|
+| CRITICAL | Stalkerware detected - immediate action needed |
+| HIGH | Extensive invasive monitoring |
+| MEDIUM | Known monitoring software present |
+| LOW | Minor monitoring indicators |
+| MINIMAL | No significant concerns found |
+
+---
+
+## What To Do If You Find Something
+
+### 🚨 Stalkerware/Spyware Detected
+1. **DON'T panic or immediately remove it** - the operator may be notified
+2. **Document everything** - screenshots, dates, evidence
+3. **Assess your safety** - if domestic abuse situation, contact:
+   - National Domestic Violence Hotline: 1-800-799-7233
+   - Cyber Civil Rights Initiative: cybercivilrights.org
+4. **Seek professional help** - consider contacting law enforcement
+5. **Use a safe device** - access sensitive info from a trusted device
+
+### ⚠️ Employee Monitoring on Work Device
+1. **Check your employment agreement** - monitoring may be disclosed
+2. **Contact HR/IT** - ask what's being monitored
+3. **Use personal devices** - for private communications
+4. **Understand the scope** - know what data is collected
+
+### ℹ️ MDM Enrolled Device
+If your device shows MDM enrollment:
+- **Work device**: This is normal and expected
+- **Personal device**: You may have enrolled in work MDM
+- To see profiles: `System Preferences → Profiles`
+- To check MDM status: `profiles status -type enrollment`
+
+---
+
+## How The Tool Protects Itself
+
+### Process Disguise
+The stealth detector can masquerade as:
+- `com.apple.WebKit.WebContent` (Safari)
+- `Google Chrome Helper`
+- `plugin-container` (Firefox)
+- `mdworker` (Spotlight)
+- Other legitimate system processes
+
+### Anti-Detection Measures
+- **Randomized timing** - avoids pattern detection
+- **No network calls** - nothing to intercept
+- **Memory-only operation** - minimal disk artifacts
+- **Secure memory wiping** - clears sensitive data
+- **Tracer detection** - warns if being debugged
+
+### Encrypted Output
+- AES-256 encryption for reports
+- Unique key per session
+- Optional password protection
+
+---
 
 ## Requirements
 
 - macOS 10.15 (Catalina) or later
-- Swift 5.0+ (included with Xcode or Xcode Command Line Tools)
+- Swift 5.0+ (Xcode Command Line Tools)
 
-Install command line tools if needed:
 ```bash
+# Install if needed
 xcode-select --install
 ```
 
-## Understanding Results
+---
 
-### Severity Levels
+## File Structure
 
-| Level | Icon | Meaning |
-|-------|------|---------|
-| **High** | 🔴 | Potentially unauthorized spyware - investigate immediately |
-| **Medium** | 🟡 | Known monitoring software - verify if legitimate |
-| **Low** | 🟢 | Minor concern - review when convenient |
-| **Info** | ℹ️ | Informational - manual check recommended |
+```
+notreallyuseful/
+├── Sources/
+│   ├── MonitoringDetector.swift      # Basic detector
+│   ├── MonitoringDetectorGUI.swift   # SwiftUI GUI version
+│   └── StealthDetector/
+│       ├── Main.swift                # Stealth detector entry point
+│       ├── StealthFramework.swift    # Anti-detection framework
+│       ├── MonitoringDatabase.swift  # 60+ software profiles
+│       └── MonitoringProfileAnalyzer.swift  # Profile builder
+├── run_detector.sh                   # Basic detector runner
+├── run_stealth_detector.sh           # Stealth detector runner
+└── README.md
+```
 
-### What To Do If You Find Something
+---
 
-#### High Severity (Spyware)
-1. **Document** - Take screenshots of findings
-2. **Don't alert** - The software may notify its operator if tampered with
-3. **Seek help** - Contact a security professional if needed
-4. **Consider** - This may be evidence in legal matters
+## Additional Resources
 
-#### Medium Severity (Legitimate Monitoring)
-1. **Identify source** - Did you or your employer install it?
-2. **Check policies** - Review your employment agreement
-3. **Ask IT** - If this is a work computer, monitoring may be expected
-4. **Decide** - Determine if you're comfortable with the monitoring
-
-#### Work Computers
-If this is a company-owned device:
-- MDM and monitoring software are often **expected and legitimate**
-- Check your employment agreement and IT policies
-- Contact HR/IT with questions about what's being monitored
-
-## What This Tool Checks
-
-### Processes
-- Running processes matching known monitoring software
-- Suspicious process names (keylog, spy, capture, etc.)
-
-### File System
-- Known installation paths for 30+ monitoring applications
-- Launch Agents and Daemons in system and user directories
-- Hidden directories in common spyware locations
-
-### System Configuration
-- MDM enrollment status
-- Configuration profiles
-- System extensions (network, endpoint security)
-
-### Privacy Permissions (Manual Check Advised)
-- Accessibility permissions
-- Screen Recording permissions
-- Input Monitoring permissions
-
-## Limitations
-
-This tool **cannot detect**:
-- All possible monitoring software
-- Hardware-based monitoring (keyboard loggers)
-- Network-level monitoring (router/firewall logging)
-- Well-hidden, sophisticated spyware
-- Monitoring built into the OS
-
-For comprehensive security:
-1. Use this tool as a **starting point**
-2. Manually check System Preferences → Security & Privacy → Privacy
-3. Review Activity Monitor for unfamiliar processes
-4. Consider professional security tools like [Objective-See](https://objective-see.org/)
-
-## Additional Security Recommendations
-
-### Free Tools from Objective-See
-- **KnockKnock** - Shows persistently installed software
-- **BlockBlock** - Monitors persistence mechanisms
-- **LuLu** - Firewall to monitor network connections
-- **OverSight** - Monitors mic and webcam access
+### Free macOS Security Tools
+- **[KnockKnock](https://objective-see.org/products/knockknock.html)** - Persistence scanner
+- **[BlockBlock](https://objective-see.org/products/blockblock.html)** - Persistence monitor
+- **[LuLu](https://objective-see.org/products/lulu.html)** - Firewall
+- **[OverSight](https://objective-see.org/products/oversight.html)** - Webcam/mic monitor
+- **[ReiKey](https://objective-see.org/products/reikey.html)** - Keylogger detector
 
 ### Manual Checks
-1. **System Preferences → Security & Privacy → Privacy**
-   - Review apps with Accessibility access
-   - Check Screen Recording permissions
-   - Check Input Monitoring permissions
+```bash
+# Check running processes
+ps aux | grep -i "spy\|monitor\|track\|log"
 
-2. **Activity Monitor**
-   - Sort by CPU/Energy to find hidden processes
-   - Look for unfamiliar process names
+# Check launch agents
+ls -la /Library/LaunchAgents/
+ls -la ~/Library/LaunchAgents/
+ls -la /Library/LaunchDaemons/
 
-3. **Network Connections**
-   ```bash
-   lsof -i -P -n | grep ESTABLISHED
-   ```
+# Check MDM enrollment
+profiles status -type enrollment
 
-4. **Login Items**
-   - System Preferences → Users & Groups → Login Items
+# Check network connections
+lsof -i -P -n | grep ESTABLISHED
+
+# Check kernel extensions
+kextstat | grep -v com.apple
+
+# Check system extensions
+systemextensionsctl list
+```
+
+---
 
 ## Legal Notice
 
-This tool is intended for **defensive security purposes only**:
-- Checking your own devices
-- Devices you own and control
-- With proper authorization
+This tool is for **defensive security on your own devices**:
+- ✅ Your personal devices
+- ✅ Devices you own and administer
+- ✅ With proper authorization
 
-Using this tool on devices you don't own or without authorization may violate computer fraud laws.
+Using on devices you don't own may violate computer fraud laws.
 
-## Contributing
-
-Contributions are welcome! Please feel free to submit issues and pull requests for:
-- Additional known monitoring software signatures
-- Bug fixes and improvements
-- Documentation updates
-
-## License
-
-MIT License - See LICENSE file for details.
+---
 
 ## Disclaimer
 
-This tool is provided "as is" without warranty. It may not detect all monitoring software, and detection capabilities vary based on software sophistication and system configuration. Always combine automated tools with manual security checks.
+This tool is provided "as is" without warranty. Detection capabilities depend on software sophistication and system configuration. No tool can detect all possible monitoring software. Always combine automated scans with manual security checks.
+
+---
+
+## License
+
+MIT License - Free for personal and commercial use.
